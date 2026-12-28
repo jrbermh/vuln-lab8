@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api")
-public class SessionAuthSecurityController {
+public class SessionAuthController {
 
     private final List<byte[]> memoryLeakStore = new ArrayList<>();
 
@@ -72,7 +72,7 @@ public class SessionAuthSecurityController {
 
 
     @GetMapping("/redirect-lang")
-    public void httpResponseSplitting(@RequestParam(defaultValue = "es") String lang,
+    public void httpReq(@RequestParam(defaultValue = "es") String lang,
                                       HttpServletResponse response) throws IOException {
         response.setHeader("Set-Cookie", "user_lang=" + lang);
         response.addHeader("X-Custom-Lang", lang);
@@ -114,7 +114,7 @@ public class SessionAuthSecurityController {
 
     @DeleteMapping("/admin/users/{userId}")
     @SuppressWarnings("unchecked")
-    public ResponseEntity<Map<String, Object>> deleteUserSafely(@PathVariable String userId,
+    public ResponseEntity<Map<String, Object>> deleteUser(@PathVariable String userId,
                                                                 HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session == null || session.getAttribute("AUTHENTICATED_USER") == null) {
@@ -139,7 +139,7 @@ public class SessionAuthSecurityController {
     }
 
     @PostMapping(value = "/xml/parse", consumes = MediaType.APPLICATION_XML_VALUE)
-    public ResponseEntity<String> parseXmlSafely(@RequestBody String xmlPayload) {
+    public ResponseEntity<String> parseXml(@RequestBody String xmlPayload) {
         try {
             DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
             dbf.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
