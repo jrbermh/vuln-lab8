@@ -28,16 +28,12 @@ public class SessionAuthSecurityController {
 
     private final List<byte[]> memoryLeakStore = new ArrayList<>();
 
-    // =========================================================================
-    // ENDPOINT AUXILIAR DE AUTENTICACIÓN / GESTIÓN DE ROLES EN SESIÓN
-    // =========================================================================
-
-    // Inicia sesión y guarda el usuario y sus roles directamente en HttpSession en el servidor
+    
     @PostMapping("/auth/login")
     public ResponseEntity<Map<String, Object>> login(@RequestParam String username,
                                                      @RequestParam String password,
                                                      HttpServletRequest request) {
-        // Invalida sesión previa si existía para evitar session fixation
+       
         HttpSession oldSession = request.getSession(false);
         if (oldSession != null) {
             oldSession.invalidate();
@@ -74,12 +70,7 @@ public class SessionAuthSecurityController {
         return ResponseEntity.ok(Map.of("message", "Sesión cerrada"));
     }
 
-    // =========================================================================
-    // ENDPOINTS VULNERABLES (INTENCIONADOS)
-    // =========================================================================
 
-    // 1. VULNERABLE: HTTP Response Splitting (CWE-113)
-    // Uso de HttpServletResponse sin sanitizar saltos de línea (CRLF)
     @GetMapping("/redirect-lang")
     public void httpResponseSplitting(@RequestParam(defaultValue = "es") String lang,
                                       HttpServletResponse response) throws IOException {
@@ -88,8 +79,7 @@ public class SessionAuthSecurityController {
         response.getWriter().write("Idioma configurado: " + lang);
     }
 
-    // 2. VULNERABLE: Unrestricted Upload of File with Dangerous Type (CWE-434)
-    // Permite subir cualquier extensión (.jsp, .sh, .exe, .html) en un directorio estático público
+
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, String> uploadFile(@RequestParam("file") MultipartFile file) throws IOException {
         Path uploadDir = Paths.get("src/main/resources/static/uploads");
@@ -105,8 +95,7 @@ public class SessionAuthSecurityController {
         );
     }
 
-    // 3. VULNERABLE: Uncontrolled Resource Consumption (CWE-400)
-    // Permite asignar memoria arbitraria en heap y ejecutar expresiones regulares vulnerables a ReDoS
+
     @GetMapping("/resources/allocate")
     public String allocateMemory(@RequestParam(defaultValue = "10") int megabytes,
                                  @RequestParam(required = false) String regexInput) {
@@ -122,12 +111,7 @@ public class SessionAuthSecurityController {
         return "Bloques asignados: " + memoryLeakStore.size() + " MB | Regex match: " + matched;
     }
 
-    // =========================================================================
-    // ENDPOINTS CORREGIDOS / MITIGADOS
-    // =========================================================================
 
-    // 4. CORREGIDO: Protección contra Missing Authorization (CWE-862)
-    // Verifica en cada petición que exista una HttpSession activa y que los roles almacenados en sesión incluyan ROLE_ADMIN
     @DeleteMapping("/admin/users/{userId}")
     @SuppressWarnings("unchecked")
     public ResponseEntity<Map<String, Object>> deleteUserSafely(@PathVariable String userId,
@@ -154,8 +138,6 @@ public class SessionAuthSecurityController {
         return ResponseEntity.ok(result);
     }
 
-    // 5. CORREGIDO: Protección contra XXE (CWE-611)
-    // Se deshabilitan completamente los DOCTYPE y entidades externas en DocumentBuilderFactory
     @PostMapping(value = "/xml/parse", consumes = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> parseXmlSafely(@RequestBody String xmlPayload) {
         try {
